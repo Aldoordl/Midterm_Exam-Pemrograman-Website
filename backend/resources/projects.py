@@ -1,6 +1,6 @@
 from flask import request
 from flask_restful import Resource
-from config import supabase
+from config import supabase, supabase_admin
 from middleware.auth import token_required
 from utils.responses import success_response, error_response
 from utils.validators import ProjectSchema, validate_payload
@@ -62,7 +62,7 @@ class AdminProjectList(Resource):
             description: Daftar semua proyek termasuk draft
         """
         try:
-            response = supabase.table('projects').select('*').order('created_at', desc=True).execute()
+            response = supabase_admin.table('projects').select('*').order('created_at', desc=True).execute()
             return success_response(data=response.data, message="All projects fetched successfully")
         except Exception as e:
             return error_response(str(e), 500)
@@ -90,7 +90,7 @@ class AdminProjectList(Resource):
             if error_msg:
                 return error_response(error_msg, 400)
 
-            response = supabase.table('projects').insert(cleaned_data).execute()
+            response = supabase_admin.table('projects').insert(cleaned_data).execute()
             return success_response(data=response.data, message="Project added successfully", code=201)
         except Exception as e:
             return error_response(str(e), 500)
@@ -125,7 +125,7 @@ class AdminProjectDetail(Resource):
             if error_msg:
                 return error_response(error_msg, 400)
 
-            response = supabase.table('projects').update(cleaned_data).eq('id', id).execute()
+            response = supabase_admin.table('projects').update(cleaned_data).eq('id', id).execute()
             return success_response(data=response.data, message="Project updated successfully")
         except Exception as e:
             return error_response(str(e), 500)
@@ -148,7 +148,7 @@ class AdminProjectDetail(Resource):
             description: Proyek berhasil dihapus
         """
         try:
-            response = supabase.table('projects').delete().eq('id', id).execute()
+            response = supabase_admin.table('projects').delete().eq('id', id).execute()
             return success_response(data=response.data, message="Project deleted successfully")
         except Exception as e:
             return error_response(str(e), 500)

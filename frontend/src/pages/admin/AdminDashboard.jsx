@@ -5,6 +5,7 @@ import ProjectsTab from '../../components/admin/ProjectsTab';
 import ResumeTab from '../../components/admin/ResumeTab';
 import ProfileTab from '../../components/admin/ProfileTab';
 import MessagesTab from '../../components/admin/MessagesTab';
+import AlertBanner from '../../components/AlertBanner';
 
 function AdminDashboard() {
     const [activeTab, setActiveTab] = useState('projects');
@@ -13,6 +14,7 @@ function AdminDashboard() {
     const [resumeItems, setResumeItems] = useState([]);
     const [profile, setProfile] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
+    const [fetchError, setFetchError] = useState('');
 
     const navigate = useNavigate();
     const token = localStorage.getItem('admin_token');
@@ -25,21 +27,27 @@ function AdminDashboard() {
 
     const fetchData = async () => {
         setIsLoading(true);
+        setFetchError('');
         try {
+            const errors = [];
             const [msgRes, projRes] = await Promise.all([
                 messageService.getAllAdmin().catch(err => {
-                    console.error("Gagal mengambil pesan:", err);
+                    console.error("Failed to fetch messages:", err);
+                    errors.push(err.response?.data?.message || 'Failed to load messages.');
                     return { data: { status: 'error', data: [] } };
                 }),
                 projectService.getAllAdmin().catch(err => {
-                    console.error("Gagal mengambil proyek:", err);
+                    console.error("Failed to fetch projects:", err);
+                    errors.push(err.response?.data?.message || 'Failed to load projects.');
                     return { data: { status: 'error', data: [] } };
                 })
             ]);
             if (msgRes.data?.status === 'success') setMessages(msgRes.data.data || []);
             if (projRes.data?.status === 'success') setProjects(projRes.data.data || []);
+            if (errors.length > 0) setFetchError(errors.join(' '));
         } catch (error) {
-            console.error("Gagal mengambil data:", error);
+            console.error("Failed to fetch dashboard data:", error);
+            setFetchError('Failed to connect to the backend API.');
         } finally {
             setIsLoading(false);
         }
@@ -100,6 +108,14 @@ function AdminDashboard() {
                 </div>
 
                 <div className="portfolio-container py-10 space-y-8">
+                    {fetchError && (
+                        <AlertBanner
+                            type="error"
+                            message={fetchError}
+                            onClose={() => setFetchError('')}
+                            duration={0}
+                        />
+                    )}
                     {/* Quick Metrics */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         <div className="p-4 rounded-xl border border-gray-200 bg-white">

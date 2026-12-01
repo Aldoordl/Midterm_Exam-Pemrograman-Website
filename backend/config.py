@@ -13,10 +13,21 @@ else:
 FRONTEND_URL = os.getenv("FRONTEND_URL", "*")
 SECRET_KEY = os.getenv("SECRET_KEY")
 
-# Inisialisasi Supabase Client
+# Inisialisasi Supabase Client (Public Anon vs Privileged Stateless Admin)
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
+supabase_admin: Client = (
+    create_client(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
+    if SUPABASE_SERVICE_ROLE_KEY
+    else supabase
+)
+
+def create_auth_client() -> Client:
+    """Create a fresh ephemeral Supabase client for login verification so global state is never mutated."""
+    return create_client(SUPABASE_URL, SUPABASE_KEY)
 
 # Konfigurasi Swagger Specification
 SWAGGER_TEMPLATE = {

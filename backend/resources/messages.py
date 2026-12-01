@@ -1,6 +1,6 @@
 from flask import request
 from flask_restful import Resource
-from config import supabase
+from config import supabase, supabase_admin
 from middleware.auth import token_required
 from middleware.rate_limit import rate_limit
 from utils.responses import success_response, error_response
@@ -57,7 +57,7 @@ class AdminMessageList(Resource):
             description: Daftar pesan masuk
         """
         try:
-            response = supabase.table('messages').select('*').order('created_at', desc=True).execute()
+            response = supabase_admin.table('messages').select('*').order('created_at', desc=True).execute()
             return success_response(data=response.data, message="Message list fetched successfully")
         except Exception as e:
             return error_response(str(e), 500)
@@ -88,10 +88,10 @@ class AdminMessageDetail(Resource):
         """
         try:
             data = request.json or {}
-            response = supabase.table('messages').update(data).eq('id', str(id)).execute()
+            response = supabase_admin.table('messages').update(data).eq('id', str(id)).execute()
             if not response.data:
                 return error_response(
-                    "Failed to update message status in Supabase (0 rows updated). Ensure RLS UPDATE policy is active on 'messages' table.",
+                    "Failed to update message status in Supabase (0 rows updated).",
                     400
                 )
             return success_response(data=response.data, message="Message status updated successfully")
@@ -119,7 +119,7 @@ class AdminMessageDetail(Resource):
             description: Pesan berhasil dihapus
         """
         try:
-            response = supabase.table('messages').delete().eq('id', id).execute()
+            response = supabase_admin.table('messages').delete().eq('id', id).execute()
             return success_response(data=response.data, message="Message deleted successfully")
         except Exception as e:
             return error_response(str(e), 500)
