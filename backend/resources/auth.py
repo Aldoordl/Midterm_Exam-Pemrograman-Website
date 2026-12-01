@@ -2,7 +2,7 @@ import datetime
 import jwt
 from flask import request
 from flask_restful import Resource
-from config import supabase, SECRET_KEY
+from config import create_auth_client, SECRET_KEY
 from middleware.rate_limit import rate_limit
 from utils.responses import success_response, error_response
 
@@ -37,7 +37,8 @@ class AuthLogin(Resource):
             return error_response("Email and password are required", 400)
 
         try:
-            supabase.auth.sign_in_with_password({"email": email, "password": password})
+            auth_client = create_auth_client()
+            auth_client.auth.sign_in_with_password({"email": email, "password": password})
             # Generate JWT Token dengan masa berlaku 7 hari
             token = jwt.encode({
                 'user': email,

@@ -84,7 +84,7 @@ function Login() {
                     {isSessionExpired && !error && (
                         <div className="p-3 bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium rounded-xl flex items-center gap-2">
                             <IconShieldCheck className="w-4 h-4 text-amber-600 shrink-0" />
-                            <span>Sesi login Anda telah berakhir. Silakan login kembali.</span>
+                            <span>Your login session has expired. Please log in again.</span>
                         </div>
                     )}
 

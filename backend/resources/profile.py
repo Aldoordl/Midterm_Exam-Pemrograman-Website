@@ -1,6 +1,6 @@
 from flask import request
 from flask_restful import Resource
-from config import supabase
+from config import supabase, supabase_admin
 from middleware.auth import token_required
 from utils.responses import success_response, error_response
 from utils.validators import ProfileSchema, validate_payload
@@ -51,7 +51,7 @@ class AdminProfile(Resource):
                 return error_response(error_msg, 400)
 
             cleaned_data['id'] = 1
-            response = supabase.table('profiles').upsert(cleaned_data).execute()
+            response = supabase_admin.table('profiles').upsert(cleaned_data).execute()
             return success_response(data=response.data, message="Profile updated successfully")
         except Exception as e:
             return error_response(str(e), 500)
