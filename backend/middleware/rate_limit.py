@@ -8,6 +8,18 @@ from utils.responses import error_response
 _rate_limit_records = {}
 _lock = Lock()
 
+
+def _get_client_ip() -> str:
+    """Resolve client IP, prioritizing trusted proxy headers over spoofable X-Forwarded-For."""
+    for header in ('x-vercel-forwarded-for', 'X-Real-IP', 'X-Forwarded-For'):
+        value = request.headers.get(header)
+        if value:
+            ip = value.split(',')[0].strip()
+            if ip:
+                return ip
+    return request.remote_addr or 'unknown'
+
+
 def rate_limit(limit=10, window_seconds=60):
     """
     Decorator untuk membatasi jumlah request per IP address dalam rentang waktu tertentu.
@@ -17,12 +29,7 @@ def rate_limit(limit=10, window_seconds=60):
     def decorator(f):
         @wraps(f)
         def decorated(*args, **kwargs):
-            # Ambil alamat IP klien (mendukung proxy reverse / X-Forwarded-For)
-            forwarded_for = request.headers.get('X-Forwarded-For')
-            if forwarded_for:
-                ip = forwarded_for.split(',')[0].strip()
-            else:
-                ip = request.remote_addr or 'unknown'
+            ip = _get_client_ip()
 
             endpoint_key = f"{request.path}:{ip}"
             current_time = time.time()
