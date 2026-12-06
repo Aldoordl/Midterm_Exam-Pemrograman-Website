@@ -2,7 +2,7 @@ from flask import request
 from flask_restful import Resource
 from config import supabase, supabase_admin
 from middleware.auth import token_required
-from utils.responses import success_response, error_response
+from utils.responses import success_response, error_response, server_error_response
 from utils.validators import ResumeItemSchema, validate_payload
 
 class PublicResume(Resource):
@@ -20,7 +20,7 @@ class PublicResume(Resource):
             response = supabase.table('resume_items').select('*').order('created_at', desc=True).execute()
             return success_response(data=response.data, message="Resume items fetched successfully")
         except Exception as e:
-            return error_response(str(e), 500)
+            return server_error_response(e)
 
 class AdminResumeList(Resource):
     method_decorators = [token_required]
@@ -51,7 +51,7 @@ class AdminResumeList(Resource):
             response = supabase_admin.table('resume_items').insert(cleaned_data).execute()
             return success_response(data=response.data, message="Resume item added successfully", code=201)
         except Exception as e:
-            return error_response(str(e), 500)
+            return server_error_response(e)
 
 class AdminResumeDetail(Resource):
     method_decorators = [token_required]
@@ -86,7 +86,7 @@ class AdminResumeDetail(Resource):
             response = supabase_admin.table('resume_items').update(cleaned_data).eq('id', id).execute()
             return success_response(data=response.data, message="Resume item updated successfully")
         except Exception as e:
-            return error_response(str(e), 500)
+            return server_error_response(e)
 
     def delete(self, id):
         """
@@ -109,4 +109,4 @@ class AdminResumeDetail(Resource):
             response = supabase_admin.table('resume_items').delete().eq('id', id).execute()
             return success_response(data=response.data, message="Resume item deleted successfully")
         except Exception as e:
-            return error_response(str(e), 500)
+            return server_error_response(e)

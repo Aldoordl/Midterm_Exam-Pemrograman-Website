@@ -3,6 +3,18 @@ from typing import List, Optional
 from pydantic import BaseModel, Field, field_validator, ConfigDict
 
 EMAIL_REGEX = r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$'
+SAFE_URL_REGEX = re.compile(r'^(https?://|/(?!/))', re.IGNORECASE)
+
+def _validate_safe_url(v: Optional[str]) -> str:
+    """Allow empty string or safe http(s)/relative URLs; block javascript:/data: schemes."""
+    if not v:
+        return ""
+    cleaned = v.strip()
+    if not cleaned:
+        return ""
+    if not SAFE_URL_REGEX.match(cleaned):
+        raise ValueError("URL must start with https://, http://, or /")
+    return cleaned
 
 class MessageCreateSchema(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -30,8 +42,17 @@ class MessageCreateSchema(BaseModel):
     @field_validator('message_body')
     @classmethod
     def sanitize_message(cls, v: str) -> str:
-        sanitized = re.sub(r'<script.*?>.*?</script>', '', v, flags=re.IGNORECASE)
-        return sanitized.strip()
+        sanitized = re.sub(r'<script.*?>.*?</script>', '', v, flags=re.IGNORECASE | re.DOTALL)
+        sanitized = re.sub(r'<[^>]*>', '', sanitized).strip()
+        if len(sanitized) < 5:
+            raise ValueError("Message must be at least 5 characters long after removing HTML tags.")
+        return sanitized
+
+
+class MessageStatusSchema(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    is_read: bool = Field(..., description="Message read status")
 
 
 class ProjectSchema(BaseModel):
@@ -54,6 +75,11 @@ class ProjectSchema(BaseModel):
         if not clean_slug:
             raise ValueError("Invalid slug format")
         return clean_slug
+
+    @field_validator('image_url', 'github_url', 'live_url')
+    @classmethod
+    def validate_project_urls(cls, v: Optional[str]) -> str:
+        return _validate_safe_url(v)
 
 
 class ResumeItemSchema(BaseModel):
@@ -85,6 +111,11 @@ class ProfileSchema(BaseModel):
     resume_url: Optional[str] = Field(default="")
     avatar_url: Optional[str] = Field(default="")
 
+    @field_validator('resume_url', 'avatar_url')
+    @classmethod
+    def validate_profile_urls(cls, v: Optional[str]) -> str:
+        return _validate_safe_url(v)
+
 
 # Human-friendly field name mapping for clean UI error messages
 FIELD_NAMES = {
@@ -108,7 +139,8 @@ FIELD_NAMES = {
     'role': 'Role',
     'bio_text': 'Bio',
     'resume_url': 'Resume URL',
-    'avatar_url': 'Avatar URL'
+    'avatar_url': 'Avatar URL',
+    'is_read': 'Read status'
 }
 
 def validate_payload(schema_cls, data: dict):

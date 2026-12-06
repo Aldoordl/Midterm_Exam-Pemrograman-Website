@@ -12,6 +12,10 @@ else:
 # Konfigurasi Environment & CORS
 FRONTEND_URL = os.getenv("FRONTEND_URL", "*")
 SECRET_KEY = os.getenv("SECRET_KEY")
+ENABLE_SWAGGER = (
+    os.getenv("ENABLE_SWAGGER", "false").lower() == "true"
+    or os.getenv("FLASK_ENV", "").lower() == "development"
+)
 
 # Inisialisasi Supabase Client (Public Anon vs Privileged Stateless Admin)
 SUPABASE_URL = os.getenv("SUPABASE_URL")

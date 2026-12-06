@@ -11,7 +11,7 @@ from flask_cors import CORS
 from flask_restful import Api
 from flasgger import Swagger
 
-from config import FRONTEND_URL, SECRET_KEY, SWAGGER_TEMPLATE
+from config import ENABLE_SWAGGER, FRONTEND_URL, SECRET_KEY, SWAGGER_TEMPLATE
 from resources.auth import AuthLogin
 from resources.profile import PublicProfile, AdminProfile
 from resources.projects import PublicProjectList, PublicProjectDetail, AdminProjectList, AdminProjectDetail
@@ -25,9 +25,10 @@ app.config['SECRET_KEY'] = SECRET_KEY
 # Konfigurasi Cross-Origin Resource Sharing (CORS)
 CORS(app, origins=[FRONTEND_URL])
 
-# Inisialisasi API RESTful & Flasgger Swagger
+# Inisialisasi API RESTful & Flasgger Swagger (hanya aktif di development / ENABLE_SWAGGER=true)
 api = Api(app)
-swagger = Swagger(app, template=SWAGGER_TEMPLATE)
+if ENABLE_SWAGGER:
+    swagger = Swagger(app, template=SWAGGER_TEMPLATE)
 
 # ==========================================
 # REGISTRASI ROUTING RESTful API
