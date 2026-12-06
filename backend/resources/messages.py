@@ -4,7 +4,7 @@ from config import supabase, supabase_admin
 from middleware.auth import token_required
 from middleware.rate_limit import rate_limit
 from utils.responses import success_response, error_response
-from utils.validators import MessageCreateSchema, validate_payload
+from utils.validators import MessageCreateSchema, MessageStatusSchema, validate_payload
 
 class PublicMessage(Resource):
     @rate_limit(limit=5, window_seconds=60)
@@ -87,8 +87,12 @@ class AdminMessageDetail(Resource):
             description: Status pesan berhasil diperbarui
         """
         try:
-            data = request.json or {}
-            response = supabase_admin.table('messages').update(data).eq('id', str(id)).execute()
+            raw_data = request.json or {}
+            cleaned_data, error_msg = validate_payload(MessageStatusSchema, raw_data)
+            if error_msg:
+                return error_response(error_msg, 400)
+
+            response = supabase_admin.table('messages').update(cleaned_data).eq('id', str(id)).execute()
             if not response.data:
                 return error_response(
                     "Failed to update message status in Supabase (0 rows updated).",
