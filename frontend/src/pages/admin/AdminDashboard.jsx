@@ -1,6 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { messageService, projectService, profileService, resumeService, authService } from '../../services';
+import { QUERY_KEYS } from '../../lib/queryClient';
 import ProjectsTab from '../../components/admin/ProjectsTab';
 import ResumeTab from '../../components/admin/ResumeTab';
 import ProfileTab from '../../components/admin/ProfileTab';
@@ -9,73 +11,109 @@ import AlertBanner from '../../components/AlertBanner';
 
 function AdminDashboard() {
     const [activeTab, setActiveTab] = useState('projects');
-    const [messages, setMessages] = useState([]);
-    const [projects, setProjects] = useState([]);
-    const [resumeItems, setResumeItems] = useState([]);
-    const [profile, setProfile] = useState(null);
-    const [isLoading, setIsLoading] = useState(true);
-    const [fetchError, setFetchError] = useState('');
+    const [errorDismissed, setErrorDismissed] = useState(false);
 
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
     const token = localStorage.getItem('admin_token');
 
-    useEffect(() => {
-        fetchData();
-        fetchProfile();
-        fetchResume();
-    }, []);
+    const messagesQuery = useQuery({
+        queryKey: QUERY_KEYS.adminMessages,
+        queryFn: async () => {
+            const res = await messageService.getAllAdmin();
+            if (res.data?.status === 'success') {
+                return res.data.data || [];
+            }
+            throw new Error(res.data?.message || 'Failed to load messages.');
+        },
+    });
 
-    const fetchData = async () => {
-        setIsLoading(true);
-        setFetchError('');
-        try {
-            const errors = [];
-            const [msgRes, projRes] = await Promise.all([
-                messageService.getAllAdmin().catch(err => {
-                    console.error("Failed to fetch messages:", err);
-                    errors.push(err.response?.data?.message || 'Failed to load messages.');
-                    return { data: { status: 'error', data: [] } };
-                }),
-                projectService.getAllAdmin().catch(err => {
-                    console.error("Failed to fetch projects:", err);
-                    errors.push(err.response?.data?.message || 'Failed to load projects.');
-                    return { data: { status: 'error', data: [] } };
-                })
-            ]);
-            if (msgRes.data?.status === 'success') setMessages(msgRes.data.data || []);
-            if (projRes.data?.status === 'success') setProjects(projRes.data.data || []);
-            if (errors.length > 0) setFetchError(errors.join(' '));
-        } catch (error) {
-            console.error("Failed to fetch dashboard data:", error);
-            setFetchError('Failed to connect to the backend API.');
-        } finally {
-            setIsLoading(false);
-        }
+    const projectsQuery = useQuery({
+        queryKey: QUERY_KEYS.adminProjects,
+        queryFn: async () => {
+            const res = await projectService.getAllAdmin();
+            if (res.data?.status === 'success') {
+                return res.data.data || [];
+            }
+            throw new Error(res.data?.message || 'Failed to load projects.');
+        },
+    });
+
+    const profileQuery = useQuery({
+        queryKey: QUERY_KEYS.publicProfile,
+        queryFn: async () => {
+            try {
+                const res = await profileService.getPublic();
+                if (res.data?.status === 'success' && res.data.data) {
+                    return res.data.data;
+                }
+                return null;
+            } catch {
+                // Profile may not be created yet (404)
+                return null;
+            }
+        },
+    });
+
+    const resumeQuery = useQuery({
+        queryKey: QUERY_KEYS.publicResume,
+        queryFn: async () => {
+            try {
+                const res = await resumeService.getPublic();
+                if (res.data?.status === 'success' && Array.isArray(res.data.data)) {
+                    return res.data.data;
+                }
+                return [];
+            } catch {
+                return [];
+            }
+        },
+    });
+
+    const messages = messagesQuery.data ?? [];
+    const projects = projectsQuery.data ?? [];
+    const profile = profileQuery.data ?? null;
+    const resumeItems = resumeQuery.data ?? [];
+
+    const errorMessages = [];
+    if (messagesQuery.isError) {
+        errorMessages.push(
+            messagesQuery.error?.response?.data?.message ||
+            messagesQuery.error?.message ||
+            'Failed to load messages.'
+        );
+    }
+    if (projectsQuery.isError) {
+        errorMessages.push(
+            projectsQuery.error?.response?.data?.message ||
+            projectsQuery.error?.message ||
+            'Failed to load projects.'
+        );
+    }
+    const fetchError = !errorDismissed ? errorMessages.join(' ') : '';
+
+    const refreshProjects = () => {
+        setErrorDismissed(false);
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminProjects });
+        queryClient.invalidateQueries({ queryKey: ['projects', 'public'] });
     };
 
-    const fetchProfile = async () => {
-        try {
-            const res = await profileService.getPublic();
-            if (res.data && res.data.status === 'success' && res.data.data) {
-                setProfile(res.data.data);
-            }
-        } catch {
-            // Profil belum dibuat / 404
-        }
+    const refreshMessages = () => {
+        setErrorDismissed(false);
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminMessages });
     };
 
-    const fetchResume = async () => {
-        try {
-            const res = await resumeService.getPublic();
-            if (res.data && res.data.status === 'success' && Array.isArray(res.data.data)) {
-                setResumeItems(res.data.data);
-            }
-        } catch (err) {
-            console.error("Gagal mengambil data resume:", err);
-        }
+    const refreshResume = () => {
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.publicResume });
+    };
+
+    const refreshProfile = () => {
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.publicProfile });
     };
 
     const handleLogout = () => {
+        queryClient.removeQueries({ queryKey: QUERY_KEYS.adminMessages });
+        queryClient.removeQueries({ queryKey: QUERY_KEYS.adminProjects });
         authService.logout();
         navigate('/login');
     };
@@ -112,7 +150,7 @@ function AdminDashboard() {
                         <AlertBanner
                             type="error"
                             message={fetchError}
-                            onClose={() => setFetchError('')}
+                            onClose={() => setErrorDismissed(true)}
                             duration={0}
                         />
                     )}
@@ -197,7 +235,7 @@ function AdminDashboard() {
                         <ProjectsTab
                             projects={projects}
                             token={token}
-                            onRefresh={fetchData}
+                            onRefresh={refreshProjects}
                         />
                     )}
 
@@ -205,7 +243,7 @@ function AdminDashboard() {
                         <ResumeTab
                             resumeItems={resumeItems}
                             token={token}
-                            onRefresh={fetchResume}
+                            onRefresh={refreshResume}
                         />
                     )}
 
@@ -213,7 +251,7 @@ function AdminDashboard() {
                         <ProfileTab
                             initialProfile={profile}
                             token={token}
-                            onRefresh={fetchProfile}
+                            onRefresh={refreshProfile}
                         />
                     )}
 
@@ -221,7 +259,7 @@ function AdminDashboard() {
                         <MessagesTab
                             messages={messages}
                             token={token}
-                            onRefresh={fetchData}
+                            onRefresh={refreshMessages}
                         />
                     )}
                 </div>

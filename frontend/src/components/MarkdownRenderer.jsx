@@ -10,6 +10,16 @@ export default function MarkdownRenderer({ content = '', className = '' }) {
         return <p className="text-xs text-gray-400 italic">No content provided.</p>;
     }
 
+    // Helper: validate URL scheme to prevent javascript: or data: injection
+    const getSafeUrl = (rawUrl) => {
+        if (!rawUrl || typeof rawUrl !== 'string') return null;
+        const trimmed = rawUrl.trim();
+        if (/^(https?:\/\/|mailto:|\/(?!\/))/i.test(trimmed)) {
+            return trimmed;
+        }
+        return null;
+    };
+
     // Helper: parse inline markdown elements (bold, italic, code, link)
     const parseInline = (text) => {
         const parts = [];
@@ -36,19 +46,26 @@ export default function MarkdownRenderer({ content = '', className = '' }) {
                     </code>
                 );
             } else if (token.startsWith('[') && token.includes('](')) {
-                // Link
+                // Link (whitelisted protocols only)
                 const linkText = token.slice(1, token.indexOf(']('));
                 const linkUrl = token.slice(token.indexOf('](') + 2, -1);
+                const safeUrl = getSafeUrl(linkUrl);
                 parts.push(
-                    <a
-                        key={match.index}
-                        href={linkUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-gray-900 font-semibold underline underline-offset-2 hover:text-gray-600 transition-colors"
-                    >
-                        {linkText}
-                    </a>
+                    safeUrl ? (
+                        <a
+                            key={match.index}
+                            href={safeUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-gray-900 font-semibold underline underline-offset-2 hover:text-gray-600 transition-colors"
+                        >
+                            {linkText}
+                        </a>
+                    ) : (
+                        <span key={match.index} className="text-gray-500">
+                            {linkText}
+                        </span>
+                    )
                 );
             } else if (token.startsWith('**') && token.endsWith('**')) {
                 // Bold
