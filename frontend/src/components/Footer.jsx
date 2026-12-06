@@ -43,9 +43,9 @@ function Footer() {
                                         </Link>
                                     </li>
                                     <li>
-                                        <a href="/#projects" className="text-gray-600 hover:text-black transition-colors">
+                                        <Link to="/#projects" className="text-gray-600 hover:text-black transition-colors">
                                             Projects
-                                        </a>
+                                        </Link>
                                     </li>
                                     <li>
                                         <Link to="/contact" className="text-gray-600 hover:text-black transition-colors">

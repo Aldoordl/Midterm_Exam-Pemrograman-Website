@@ -26,13 +26,13 @@ function Navbar() {
                 </Link>
 
                 {/* Projects Anchor Link */}
-                <a
-                    href="/#projects"
+                <Link
+                    to="/#projects"
                     className="p-2 rounded-full text-gray-600 hover:text-black hover:bg-gray-100 transition-colors"
                     title="Projects"
                 >
                     <IconFolder className="w-4 h-4" />
-                </a>
+                </Link>
 
                 {/* Contact Page Link */}
                 <Link
