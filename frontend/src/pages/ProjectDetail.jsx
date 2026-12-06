@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { projectService } from '../services';
+import { QUERY_KEYS } from '../lib/queryClient';
 import NotFound from './NotFound';
 import { ProjectDetailSkeleton } from '../components/SkeletonBlueprint';
 import MarkdownRenderer from '../components/MarkdownRenderer';
@@ -13,27 +14,23 @@ import {
 
 function ProjectDetail() {
     const { slug } = useParams();
-    const [project, setProject] = useState(null);
-    const [isLoading, setIsLoading] = useState(true);
 
-    useEffect(() => {
-        setIsLoading(true);
-        projectService.getPublicDetail(slug)
-            .then((response) => {
-                if (response.data && response.data.status === 'success' && response.data.data) {
-                    setProject(response.data.data);
-                } else {
-                    setProject(null);
+    const { data: project, isPending: isLoading } = useQuery({
+        queryKey: QUERY_KEYS.publicProjectDetail(slug),
+        enabled: Boolean(slug),
+        queryFn: async () => {
+            try {
+                const response = await projectService.getPublicDetail(slug);
+                if (response.data?.status === 'success' && response.data.data) {
+                    return response.data.data;
                 }
-            })
-            .catch(() => {
-                // Jika slug tidak ditemukan di database (404/error), set null agar menampilkan page 404
-                setProject(null);
-            })
-            .finally(() => {
-                setIsLoading(false);
-            });
-    }, [slug]);
+                return null;
+            } catch {
+                // Return null on 404/error so NotFound page renders without unnecessary retries
+                return null;
+            }
+        },
+    });
 
     if (isLoading) {
         return <ProjectDetailSkeleton />;

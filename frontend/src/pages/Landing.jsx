@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { projectService, profileService, resumeService } from '../services';
+import { QUERY_KEYS } from '../lib/queryClient';
 import HeroSection from '../components/landing/HeroSection';
 import MarqueeSection from '../components/landing/MarqueeSection';
 import AboutSection from '../components/landing/AboutSection';
@@ -18,43 +19,55 @@ import {
 } from '../data/mockData';
 
 function Home() {
-    const [projects, setProjects] = useState([]);
-    const [profile, setProfile] = useState(null);
-    const [resumeItems, setResumeItems] = useState([]);
-    const [isLoading, setIsLoading] = useState(true);
-
-    useEffect(() => {
-        projectService.getPublic()
-            .then((res) => {
-                if (res.data && res.data.status === 'success') {
-                    setProjects(res.data.data);
+    const projectsQuery = useQuery({
+        queryKey: QUERY_KEYS.publicProjects,
+        queryFn: async () => {
+            try {
+                const res = await projectService.getPublic();
+                if (res.data?.status === 'success' && Array.isArray(res.data.data)) {
+                    return res.data.data;
                 }
-                setIsLoading(false);
-            })
-            .catch(() => {
-                setIsLoading(false);
-            });
+                return [];
+            } catch {
+                return [];
+            }
+        },
+    });
 
-        profileService.getPublic()
-            .then((res) => {
-                if (res.data && res.data.status === 'success') {
-                    setProfile(res.data.data);
+    const profileQuery = useQuery({
+        queryKey: QUERY_KEYS.publicProfile,
+        queryFn: async () => {
+            try {
+                const res = await profileService.getPublic();
+                if (res.data?.status === 'success' && res.data.data) {
+                    return res.data.data;
                 }
-            })
-            .catch(() => {
-                setProfile(mockProfile);
-            });
+                return mockProfile;
+            } catch {
+                return mockProfile;
+            }
+        },
+    });
 
-        resumeService.getPublic()
-            .then((res) => {
-                if (res.data && res.data.status === 'success' && Array.isArray(res.data.data)) {
-                    setResumeItems(res.data.data);
+    const resumeQuery = useQuery({
+        queryKey: QUERY_KEYS.publicResume,
+        queryFn: async () => {
+            try {
+                const res = await resumeService.getPublic();
+                if (res.data?.status === 'success' && Array.isArray(res.data.data)) {
+                    return res.data.data;
                 }
-            })
-            .catch(() => {
-                // Fallback to local mock data
-            });
-    }, []);
+                return [];
+            } catch {
+                return [];
+            }
+        },
+    });
+
+    const projects = projectsQuery.data ?? [];
+    const profile = profileQuery.data ?? null;
+    const resumeItems = resumeQuery.data ?? [];
+    const isLoading = projectsQuery.isPending || profileQuery.isPending || resumeQuery.isPending;
 
     const displayProjects = projects.length > 0 ? projects : (!isLoading ? mockProjects : []);
 
