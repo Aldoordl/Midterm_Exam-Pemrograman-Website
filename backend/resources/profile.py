@@ -2,7 +2,7 @@ from flask import request
 from flask_restful import Resource
 from config import supabase, supabase_admin
 from middleware.auth import token_required
-from utils.responses import success_response, error_response
+from utils.responses import success_response, error_response, server_error_response
 from utils.validators import ProfileSchema, validate_payload
 
 class PublicProfile(Resource):
@@ -22,7 +22,7 @@ class PublicProfile(Resource):
                 return error_response("Profile data not found", 404)
             return success_response(data=response.data[0], message="Profile loaded successfully")
         except Exception as e:
-            return error_response(str(e), 500)
+            return server_error_response(e)
 
 class AdminProfile(Resource):
     method_decorators = [token_required]
@@ -54,4 +54,4 @@ class AdminProfile(Resource):
             response = supabase_admin.table('profiles').upsert(cleaned_data).execute()
             return success_response(data=response.data, message="Profile updated successfully")
         except Exception as e:
-            return error_response(str(e), 500)
+            return server_error_response(e)

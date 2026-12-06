@@ -2,7 +2,7 @@ from flask import request
 from flask_restful import Resource
 from config import supabase, supabase_admin
 from middleware.auth import token_required
-from utils.responses import success_response, error_response
+from utils.responses import success_response, error_response, server_error_response
 from utils.validators import ProjectSchema, validate_payload
 
 class PublicProjectList(Resource):
@@ -20,7 +20,7 @@ class PublicProjectList(Resource):
             response = supabase.table('projects').select('*').eq('is_published', True).order('created_at', desc=True).execute()
             return success_response(data=response.data, message="Project list fetched successfully")
         except Exception as e:
-            return error_response(str(e), 500)
+            return server_error_response(e)
 
 class PublicProjectDetail(Resource):
     def get(self, slug):
@@ -44,7 +44,7 @@ class PublicProjectDetail(Resource):
                 return error_response("Project not found", 404)
             return success_response(data=response.data[0], message="Project detail fetched successfully")
         except Exception as e:
-            return error_response(str(e), 500)
+            return server_error_response(e)
 
 class AdminProjectList(Resource):
     method_decorators = [token_required]
@@ -65,7 +65,7 @@ class AdminProjectList(Resource):
             response = supabase_admin.table('projects').select('*').order('created_at', desc=True).execute()
             return success_response(data=response.data, message="All projects fetched successfully")
         except Exception as e:
-            return error_response(str(e), 500)
+            return server_error_response(e)
 
     def post(self):
         """
@@ -93,7 +93,7 @@ class AdminProjectList(Resource):
             response = supabase_admin.table('projects').insert(cleaned_data).execute()
             return success_response(data=response.data, message="Project added successfully", code=201)
         except Exception as e:
-            return error_response(str(e), 500)
+            return server_error_response(e)
 
 class AdminProjectDetail(Resource):
     method_decorators = [token_required]
@@ -128,7 +128,7 @@ class AdminProjectDetail(Resource):
             response = supabase_admin.table('projects').update(cleaned_data).eq('id', id).execute()
             return success_response(data=response.data, message="Project updated successfully")
         except Exception as e:
-            return error_response(str(e), 500)
+            return server_error_response(e)
 
     def delete(self, id):
         """
@@ -151,4 +151,4 @@ class AdminProjectDetail(Resource):
             response = supabase_admin.table('projects').delete().eq('id', id).execute()
             return success_response(data=response.data, message="Project deleted successfully")
         except Exception as e:
-            return error_response(str(e), 500)
+            return server_error_response(e)

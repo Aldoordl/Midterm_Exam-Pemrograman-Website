@@ -3,7 +3,7 @@ from flask_restful import Resource
 from config import supabase, supabase_admin
 from middleware.auth import token_required
 from middleware.rate_limit import rate_limit
-from utils.responses import success_response, error_response
+from utils.responses import success_response, error_response, server_error_response
 from utils.validators import MessageCreateSchema, MessageStatusSchema, validate_payload
 
 class PublicMessage(Resource):
@@ -39,7 +39,7 @@ class PublicMessage(Resource):
             response = supabase.table('messages').insert(cleaned_data, returning="minimal").execute()
             return success_response(data=response.data, message="Message sent successfully", code=201)
         except Exception as e:
-            return error_response(str(e), 500)
+            return server_error_response(e)
 
 class AdminMessageList(Resource):
     method_decorators = [token_required]
@@ -60,7 +60,7 @@ class AdminMessageList(Resource):
             response = supabase_admin.table('messages').select('*').order('created_at', desc=True).execute()
             return success_response(data=response.data, message="Message list fetched successfully")
         except Exception as e:
-            return error_response(str(e), 500)
+            return server_error_response(e)
 
 class AdminMessageDetail(Resource):
     method_decorators = [token_required]
@@ -100,7 +100,7 @@ class AdminMessageDetail(Resource):
                 )
             return success_response(data=response.data, message="Message status updated successfully")
         except Exception as e:
-            return error_response(str(e), 500)
+            return server_error_response(e)
 
     def patch(self, id):
         return self.put(id)
@@ -126,4 +126,4 @@ class AdminMessageDetail(Resource):
             response = supabase_admin.table('messages').delete().eq('id', id).execute()
             return success_response(data=response.data, message="Message deleted successfully")
         except Exception as e:
-            return error_response(str(e), 500)
+            return server_error_response(e)

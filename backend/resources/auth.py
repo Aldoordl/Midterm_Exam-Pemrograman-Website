@@ -1,10 +1,13 @@
 import datetime
+import logging
 import jwt
 from flask import request
 from flask_restful import Resource
 from config import create_auth_client, SECRET_KEY
 from middleware.rate_limit import rate_limit
 from utils.responses import success_response, error_response
+
+logger = logging.getLogger(__name__)
 
 class AuthLogin(Resource):
     @rate_limit(limit=5, window_seconds=60)
@@ -57,4 +60,5 @@ class AuthLogin(Resource):
                 expires_in="7 days"
             )
         except Exception as e:
-            return error_response(str(e), 401)
+            logger.warning("Admin login failed for email=%s: %s", email, e)
+            return error_response("Invalid email or password.", 401)
